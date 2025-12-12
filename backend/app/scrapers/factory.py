@@ -18,6 +18,9 @@ from .cochescom import CochesComScraper
 from .vendercaranuncios import VenderCarAnunciosScraper
 from .unanuncio import UnAnuncioScraper
 from .cochesdeocasion import CochesDeOcasionScraper
+from .elparking import ElParkingScraper
+from .anuncios import AnunciosScraper
+from .segundamano_pro import SegundamanoProScraper
 
 AVAILABLE_SITES = {
     'milanuncios': MilanunciosScraper,

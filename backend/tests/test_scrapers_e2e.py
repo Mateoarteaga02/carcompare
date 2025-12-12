@@ -24,6 +24,9 @@ class DummyResp:
     ('vendercaranuncios', 'vendercaranuncios.html'),
     ('unanuncio', 'unanuncio.html'),
     ('cochesdeocasion', 'cochesdeocasion.html'),
+    ('elparking', 'elparking.html'),
+    ('anuncios', 'anuncios.html'),
+    ('segundamano_pro', 'segundamano_pro.html'),
 ])
 def test_scraper_parses_fixture(monkeypatch, scraper_name, fixture):
     from app.scrapers.factory import get_scrapers
