@@ -65,15 +65,26 @@ echo "Detected frontend public URL: $FRONT_URL"
 echo "Building frontend (production) pointing to backend $BACK_URL..."
 cd frontend
 rm -rf build
-REACT_APP_API_URL="$BACK_URL" npm install --silent
-REACT_APP_API_URL="$BACK_URL" npm run build --silent
+if command -v npm >/dev/null 2>&1; then
+  REACT_APP_API_URL="$BACK_URL" npm install --silent
+  REACT_APP_API_URL="$BACK_URL" npm run build --silent
+else
+  echo "Local npm not found; building frontend using Docker node image..."
+  docker run --rm -v "$ROOT_DIR/frontend":/app -w /app -e REACT_APP_API_URL="$BACK_URL" node:18 bash -lc "npm install --silent && npm run build --silent"
+fi
 
 echo "Serving frontend build locally on port 3000..."
-if ! command -v npx >/dev/null 2>&1; then
-  echo "npx not found; install Node.js and npm to serve the frontend."; exit 1
+SERVE_MODE=""
+if command -v npx >/dev/null 2>&1; then
+  npx serve -s build -l 3000 >/dev/null 2>&1 &
+  SERVE_PID=$!
+  SERVE_MODE="local"
+else
+  echo "npx not found; serving build using nginx docker container..."
+  docker run --rm -d -p 3000:80 -v "$ROOT_DIR/frontend/build":/usr/share/nginx/html:ro --name carcompare-serve nginx:alpine
+  SERVE_CONTAINER_NAME="carcompare-serve"
+  SERVE_MODE="docker"
 fi
-npx serve -s build -l 3000 >/dev/null 2>&1 &
-SERVE_PID=$!
 cd "$ROOT_DIR"
 
 echo
@@ -81,6 +92,13 @@ echo "Your SaaS is now available to external testers (temporary)"
 echo "Frontend: $FRONT_URL"
 echo "Backend API (public): $BACK_URL"
 echo
-echo "To stop the demo, run:" 
-echo "  kill $NGROK_BACK_PID $NGROK_FRONT_PID $SERVE_PID || true"
+echo "To stop the demo, run:"
 echo "  docker-compose down"
+echo "  # stop ngrok processes and the frontend serve"
+if [[ "$SERVE_MODE" == "local" ]]; then
+  echo "  kill $NGROK_BACK_PID $NGROK_FRONT_PID $SERVE_PID || true"
+else
+  echo "  pkill ngrok || true"
+  echo "  docker rm -f $SERVE_CONTAINER_NAME || true"
+fi
+
