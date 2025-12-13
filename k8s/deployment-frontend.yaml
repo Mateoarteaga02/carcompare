@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: carcompare-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: carcompare-frontend
+  template:
+    metadata:
+      labels:
+        app: carcompare-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/<OWNER>/carcompare-frontend:latest
+          env:
+            - name: REACT_APP_API_URL
+              value: "https://api.example.com"
+          ports:
+            - containerPort: 3000

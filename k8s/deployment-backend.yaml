@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: carcompare-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: carcompare-backend
+  template:
+    metadata:
+      labels:
+        app: carcompare-backend
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/<OWNER>/carcompare-backend:latest
+          env:
+            - name: DATABASE_URL
+              value: "postgresql://caruser:carpw@postgres:5432/cardb"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+          ports:
+            - containerPort: 8000
