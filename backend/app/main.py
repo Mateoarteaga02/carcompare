@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi import FastAPI, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from . import models, schemas, crud, database
 from .config import settings
@@ -8,10 +8,20 @@ from .auth import generate_api_key, get_current_user
 from .tasks import enqueue_scrape
 from redis import Redis
 from rq.job import Job
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 
 
 app = FastAPI(title="CarCompare API")
+
+# Rate limiting (per remote IP)
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 
 
 @app.on_event("startup")
@@ -20,7 +30,8 @@ def startup():
 
 
 @app.get("/search")
-def search(model: str, sites: str | None = Query(None, description="Comma-separated site keys"), db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+@limiter.limit("10/minute")
+def search(request: Request, model: str, sites: str | None = Query(None, description="Comma-separated site keys"), db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
     """Encola la tarea de scraping y devuelve un `job_id` para consultarlo.
 
     Frontend debe consultar `/jobs/{job_id}` para el estado/resultados.

@@ -37,6 +37,22 @@ jobs:
         working-directory: backend
         run: |
           python -m playwright install --with-deps
+      - name: Start RQ worker in background
+        working-directory: backend
+        env:
+          REDIS_URL: redis://localhost:6379
+          DATABASE_URL: postgresql://caruser:carpw@localhost:5432/cardb
+        run: |
+          nohup python - <<'PY' &
+import os
+from redis import Redis
+from rq import Connection, Worker
+
+conn = Redis.from_url(os.environ.get('REDIS_URL'))
+with Connection(conn):
+    w = Worker(['default'])
+    w.work()
+PY
       - name: Run tests
         working-directory: backend
         env:
